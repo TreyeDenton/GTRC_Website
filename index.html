@@ -1,592 +1,250 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Loafathon</title>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@900&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
-  <style>
-    *, *::before, *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    /* Glitch keyframes */
-    @keyframes glitch {
-      0%, 100% { transform: translate(0); }
-      20%      { transform: translate(-2px, 1px); }
-      40%      { transform: translate(2px, -1px); }
-      60%      { transform: translate(-1px, -2px); }
-      80%      { transform: translate(1px, 2px); }
-    }
-
-    @keyframes glitch-color {
-      0%, 100% { text-shadow: none; }
-      20% { text-shadow: -3px 0 #00f5ff, 3px 0 #ff2d78; }
-      40% { text-shadow: 3px 0 #00f5ff, -2px 0 #ff2d78; }
-      60% { text-shadow: -2px 0 #ff2d78, 2px 0 #00f5ff; }
-      80% { text-shadow: 2px 0 #ff2d78, -3px 0 #00f5ff; }
-    }
-
-    @keyframes grain {
-      0%, 100% { transform: translate(0, 0); }
-      10% { transform: translate(-1%, -1%); }
-      20% { transform: translate(1%, 0%); }
-      30% { transform: translate(0%, 1%); }
-      40% { transform: translate(-1%, 1%); }
-      50% { transform: translate(1%, -1%); }
-      60% { transform: translate(-1%, 0%); }
-      70% { transform: translate(0%, -1%); }
-      80% { transform: translate(1%, 1%); }
-      90% { transform: translate(-1%, -1%); }
-    }
-
-    @keyframes ping {
-      0%   { transform: translate(-50%, -50%) scale(1); opacity: 0.7; }
-      100% { transform: translate(-50%, -50%) scale(3); opacity: 0; }
-    }
-
-    /* ── Scroll snap ─────────────────────────────── */
-
-    html, body {
-      height: 100%;
-      margin: 0;
-      overflow: hidden;
-    }
-
-    body {
-      font-family: 'Space Grotesk', sans-serif;
-      color: #d4c8f0;
-      position: relative;
-    }
-
-    .page {
-      height: 100vh;
-      overflow-y: scroll;
-      scroll-snap-type: y mandatory;
-      scroll-behavior: smooth;
-    }
-
-    /* Layered gradient background — fixed so it persists while scrolling */
-    body::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      background:
-        radial-gradient(ellipse 80% 50% at 50% 20%, rgba(120, 40, 160, 0.45) 0%, transparent 70%),
-        radial-gradient(ellipse 70% 35% at 50% 85%, rgba(255, 45, 120, 0.3) 0%, transparent 60%),
-        linear-gradient(180deg, #0a0015 0%, #150030 40%, #2a1040 70%, #1a0828 100%);
-      z-index: -2;
-    }
-
-    /* Noise/grain overlay */
-    body::after {
-      content: '';
-      position: fixed;
-      inset: -50%;
-      width: 200%;
-      height: 200%;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
-      background-size: 128px 128px;
-      opacity: 0.06;
-      pointer-events: none;
-      z-index: 20;
-      animation: grain 0.5s steps(4) infinite;
-    }
-
-    /* Scanline overlay */
-    .scanlines {
-      position: fixed;
-      inset: 0;
-      background: repeating-linear-gradient(
-        0deg,
-        transparent,
-        transparent 2px,
-        rgba(0, 0, 0, 0.18) 2px,
-        rgba(0, 0, 0, 0.18) 4px
-      );
-      pointer-events: none;
-      z-index: 15;
-    }
-
-    /* ── Shared section base ──────────────────────── */
-
-    section {
-      min-height: 100vh;
-      scroll-snap-align: start;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      z-index: 2;
-      padding: 2rem;
-    }
-
-    /* ── Hero ─────────────────────────────────────── */
-
-    .hero {
-      text-align: center;
-    }
-
-    .hero-inner {
-      padding: 3.5rem 5rem;
-      border: 1px solid rgba(0, 245, 255, 0.25);
-      outline: 1px solid rgba(255, 45, 120, 0.15);
-      outline-offset: 6px;
-      box-shadow:
-        0 0 20px rgba(0, 245, 255, 0.1),
-        0 0 60px rgba(199, 36, 177, 0.08),
-        inset 0 0 40px rgba(0, 245, 255, 0.03);
-      transform: rotate(-0.4deg);
-    }
-
-    h1 {
-      font-family: 'Orbitron', sans-serif;
-      font-size: clamp(3.5rem, 14vw, 10rem);
-      font-weight: 900;
-      letter-spacing: -0.01em;
-      line-height: 1;
-      margin-bottom: 2.5rem;
-      background: linear-gradient(135deg, #ff2d78 0%, #c792ea 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      filter: drop-shadow(0 0 8px rgba(255, 45, 120, 0.3));
-      position: relative;
-      animation: glitch 4s ease-in-out infinite, glitch-color 4s ease-in-out infinite;
-    }
-
-    h1::before,
-    h1::after {
-      content: 'Loafathon';
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      font-family: 'Orbitron', sans-serif;
-      font-size: clamp(3.5rem, 14vw, 10rem);
-      font-weight: 900;
-      letter-spacing: -0.01em;
-      line-height: 1;
-      background: none;
-      -webkit-text-fill-color: unset;
-      pointer-events: none;
-    }
-
-    h1::before {
-      color: #00f5ff;
-      animation: glitch 3s ease-in-out infinite reverse;
-      opacity: 0.12;
-      left: 2px;
-    }
-
-    h1::after {
-      color: #ff2d78;
-      animation: glitch 3.5s ease-in-out infinite;
-      opacity: 0.12;
-      left: -2px;
-    }
-
-    .details {
-      display: flex;
-      flex-direction: column;
-      gap: 0.35rem;
-    }
-
-    .date {
-      font-size: clamp(1.1rem, 3vw, 1.8rem);
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-    }
-
-    .time {
-      font-size: clamp(0.9rem, 2.5vw, 1.35rem);
-      font-weight: 400;
-      letter-spacing: 0.28em;
-      text-transform: uppercase;
-      opacity: 0.7;
-    }
-
-    /* ── About / Location sections ────────────────── */
-
-    .section-inner {
-      width: 100%;
-      max-width: 800px;
-      text-align: center;
-    }
-
-    /* Thin divider line above each section */
-    .section-inner::before {
-      content: '';
-      display: block;
-      width: 60px;
-      height: 1px;
-      background: linear-gradient(90deg, #ff2d78, #c792ea);
-      margin: 0 auto 2.5rem;
-    }
-
-    .section-inner h2 {
-      font-family: 'Orbitron', sans-serif;
-      font-size: clamp(1.3rem, 5vw, 2.4rem);
-      font-weight: 900;
-      letter-spacing: 0.04em;
-      margin-bottom: 1.5rem;
-      background: linear-gradient(135deg, #ff2d78 0%, #c792ea 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-
-    .section-inner p {
-      font-size: clamp(1.05rem, 2.8vw, 1.4rem);
-      font-weight: 400;
-      line-height: 1.8;
-      color: #c4b8e0;
-    }
-
-    /* ── Map ──────────────────────────────────────── */
-
-    .map-wrap {
-      position: relative;
-      margin: 2rem auto 1.5rem;
-      overflow: hidden;
-      width: 100vw;
-      margin-left: calc(50% - 50vw);
-      -webkit-mask-image: radial-gradient(ellipse 95% 90% at 50% 50%, black 40%, transparent 75%);
-      mask-image: radial-gradient(ellipse 95% 90% at 50% 50%, black 40%, transparent 75%);
-    }
-
-    .map-wrap iframe {
-      display: block;
-      width: 100%;
-      height: clamp(250px, 50vh, 500px);
-      border: none;
-      filter: invert(1) hue-rotate(220deg) saturate(0.5) brightness(0.7) contrast(1.3);
-    }
-
-    .map-wrap::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(
-        180deg,
-        rgba(42, 16, 64, 0.6) 0%,
-        rgba(120, 40, 160, 0.3) 40%,
-        rgba(255, 45, 120, 0.15) 100%
-      );
-      pointer-events: none;
-    }
-
-    /* Custom map marker */
-    .map-pin {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      z-index: 3;
-      pointer-events: none;
-    }
-
-    /* The dot */
-    .map-pin::before {
-      content: '';
-      display: block;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: #ff2d78;
-      box-shadow:
-        0 0 8px rgba(255, 45, 120, 0.9),
-        0 0 20px rgba(255, 45, 120, 0.5),
-        0 0 40px rgba(255, 45, 120, 0.3);
-    }
-
-    /* Expanding ping ring */
-    .map-pin::after {
-      content: '';
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      border: 2px solid #ff2d78;
-      animation: ping 2s ease-out infinite;
-    }
-
-    .address {
-      margin-top: 1.25rem;
-      font-size: clamp(0.9rem, 2.2vw, 1.2rem);
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      opacity: 0.7;
-    }
-
-    /* ── Countdown timer ─────────────────────────── */
-
-    .countdown {
-      display: flex;
-      justify-content: center;
-      gap: clamp(1rem, 4vw, 2.5rem);
-      margin-top: 1.75rem;
-      padding-top: 1.5rem;
-      border-top: 1px solid rgba(0, 245, 255, 0.15);
-    }
-
-    .countdown-unit {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.3rem;
-    }
-
-    .countdown-num {
-      font-family: 'Orbitron', sans-serif;
-      font-size: clamp(1.6rem, 6vw, 3.2rem);
-      font-weight: 900;
-      line-height: 1;
-      background: linear-gradient(135deg, #00f5ff 0%, #c792ea 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      filter: drop-shadow(0 0 6px rgba(0, 245, 255, 0.35));
-      min-width: 2ch;
-      text-align: center;
-    }
-
-    .countdown-label {
-      font-size: clamp(0.55rem, 1.4vw, 0.75rem);
-      font-weight: 700;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      opacity: 0.55;
-      color: #d4c8f0;
-    }
-
-    .countdown-done {
-      font-family: 'Orbitron', sans-serif;
-      font-size: clamp(1rem, 3vw, 1.6rem);
-      font-weight: 900;
-      letter-spacing: 0.08em;
-      background: linear-gradient(135deg, #ff2d78 0%, #00f5ff 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      margin-top: 1.75rem;
-      padding-top: 1.5rem;
-      border-top: 1px solid rgba(0, 245, 255, 0.15);
-    }
-
-    /* ── FAQ section ──────────────────────────────── */
-
-    .faq-list {
-      text-align: left;
-      margin-top: 0.5rem;
-    }
-
-    .faq-item {
-      margin-bottom: 1.75rem;
-    }
-
-    .faq-item:last-child {
-      margin-bottom: 0;
-    }
-
-    .faq-q {
-      font-size: clamp(0.95rem, 2.4vw, 1.2rem);
-      font-weight: 700;
-      margin-bottom: 0.4rem;
-      line-height: 1.5;
-      background: linear-gradient(135deg, #ff2d78 0%, #c792ea 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-
-    .faq-a {
-      font-size: clamp(0.95rem, 2.4vw, 1.2rem);
-      font-weight: 400;
-      line-height: 1.7;
-      color: #c4b8e0;
-      padding-left: 1rem;
-      border-left: 2px solid rgba(0, 245, 255, 0.3);
-    }
-
-    /* ── Mobile adjustments ───────────────────────── */
-
-    @media (max-width: 480px) {
-      section {
-        padding: 2.5rem 1.25rem 2rem;
-      }
-
-      .hero {
-        padding: 1.5rem;
-      }
-
-      .hero-inner {
-        padding: 1.75rem 1.5rem;
-      }
-
-      .section-inner::before {
-        margin-bottom: 1.25rem;
-      }
-
-      .section-inner h2 {
-        margin-bottom: 1rem;
-      }
-
-      .faq-item {
-        margin-bottom: 1.1rem;
-      }
-
-      .countdown-label {
-        font-size: 0.65rem;
-      }
-
-      .address {
-        font-size: 0.85rem;
-      }
-
-      .faq-section {
-        align-items: flex-start;
-        height: 100vh;
-        min-height: unset;
-        overflow: hidden;
-      }
-
-      .faq-section .section-inner {
-        max-height: 100%;
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-        padding-bottom: 1rem;
-      }
-    }
-  </style>
-</head>
-<body>
-  <div class="scanlines"></div>
-
-  <div class="page">
-  <section class="hero">
-    <div class="hero-inner">
-      <h1>Loafathon</h1>
-      <div class="details">
-        <p class="date">Saturday, April 25, 2026</p>
-        <p class="time">8am – 2pm</p>
-      </div>
-      <div class="countdown" id="countdown">
-        <div class="countdown-unit">
-          <span class="countdown-num" id="cd-days">--</span>
-          <span class="countdown-label">Days</span>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#e84928" />
+    <meta
+      name="description"
+      content="Loafathon at Sugarloaf Park in Granville, Ohio. Run, hike, or walk the hill for a lap or six hours."
+    />
+    <title>Loafathon! · Granville, Ohio</title>
+    <link rel="icon" href="./assets/loaf.png" />
+    <link
+      rel="preload"
+      href="./assets/fonts/barlow-condensed-black-italic.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#about">Skip to event information</a>
+    <main>
+      <header class="hero" id="hill">
+        <figure class="course" aria-label="Explore Sugarloaf Park and one Loafathon lap">
+          <div class="livery">
+            <div class="door-face">
+              <div class="edition">
+                <span>Sugarloaf Park <span class="town">Granville, Ohio</span></span>
+              </div>
+              <h1>Loafathon!</h1>
+              <div class="lap-badge">
+                <p class="roundel">
+                  <span class="sr">0.33 miles per lap</span>
+                  <b aria-hidden="true"><span>.</span><span>33</span></b>
+                  <span class="unit" aria-hidden="true">MI / LAP</span>
+                </p>
+                <div id="tripmeter" role="img" aria-label="0 feet above the course low point" hidden>
+                  <svg viewBox="0 0 144 79" aria-hidden="true" focusable="false">
+                    <defs>
+                      <g id="drum-digits" font-size="31">
+                        <text x="19" y="29">0</text>
+                        <text x="19" y="63">1</text>
+                        <text x="19" y="97">2</text>
+                        <text x="19" y="131">3</text>
+                        <text x="19" y="165">4</text>
+                        <text x="19" y="199">5</text>
+                        <text x="19" y="233">6</text>
+                        <text x="19" y="267">7</text>
+                        <text x="19" y="301">8</text>
+                        <text x="19" y="335">9</text>
+                        <text x="19" y="369">0</text>
+                      </g>
+                    </defs>
+                    <rect x="1.5" y="2" width="141" height="74" rx="5" fill="var(--cream)" stroke="var(--ink)" stroke-width="2.7"/>
+                    <g fill="var(--ink)">
+                      <rect x="12" y="11" width="38" height="36" rx="1"/>
+                      <rect x="52" y="11" width="38" height="36" rx="1"/>
+                      <rect x="92" y="11" width="38" height="36" rx="1" fill="#a73823"/>
+                    </g>
+                    <g fill="var(--cream)">
+                      <svg x="12" y="12" width="38" height="34" overflow="hidden"><use href="#drum-digits"/></svg>
+                      <svg x="52" y="12" width="38" height="34" overflow="hidden"><use href="#drum-digits"/></svg>
+                      <svg x="92" y="12" width="38" height="34" overflow="hidden"><use href="#drum-digits"/></svg>
+                    </g>
+                    <text x="72" y="67" font-size="15" fill="var(--ink)">FT ABOVE BASE</text>
+                  </svg>
+                </div>
+              </div>
+              <div class="stage" id="stage">
+                <picture>
+                  <source media="(max-width: 680px)" srcset="./assets/sugarloaf-mobile.webp" />
+                  <img
+                    src="./assets/sugarloaf.webp"
+                    class="poster"
+                    width="1351"
+                    height="737"
+                    alt="The lap starts at the lower left, climbs Sugarloaf, loops around the summit, and returns along the same trail."
+                  />
+                </picture>
+                <canvas
+                  id="landscape"
+                  tabindex="-1"
+                  aria-label="Sugarloaf Park in 3D. Drag or use the arrow keys to turn the hill."
+                  hidden
+                ></canvas>
+                <canvas
+                  id="plan-map"
+                  aria-label="North-up overhead map of the course"
+                  hidden
+                ></canvas>
+              </div>
+            </div>
+            <div class="course-bar">
+              <p class="edition-date" data-date><strong>May 1</strong> <small>(tentative)</small></p>
+              <div class="course-actions" id="course-actions" hidden>
+                <button
+                  id="show-details"
+                  aria-label="Course details"
+                  type="button"
+                  aria-controls="profile-panel"
+                  aria-expanded="false"
+                >
+                  <span class="long-label">Course </span>details
+                </button>
+                <button class="primary lap-action" type="button" disabled>
+                  <span class="action-text">Take one loaf</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div id="profile-panel" class="profile-panel" hidden>
+            <section class="roadbook" aria-labelledby="roadbook-title">
+              <div class="roadbook-heading">
+                <h2 id="roadbook-title">Sugarloaf roadbook</h2><span id="distance"></span>
+              </div>
+              <div class="roadbook-legs" role="group" aria-label="Seek to a part of the lap">
+                <button type="button"><b>Climb</b><svg aria-hidden="true"></svg><small></small></button>
+                <button type="button"><b>Summit loop</b><svg aria-hidden="true"></svg><small></small></button>
+                <button type="button"><b>Descent</b><svg aria-hidden="true"></svg><small></small></button>
+              </div>
+            </section>
+            <div class="profile-heading">
+              <label class="summit-choice">Summit · either way
+                <select id="summit-direction">
+                  <option value="clockwise">Clockwise</option>
+                  <option value="counterclockwise">Counterclockwise</option>
+                </select>
+              </label>
+              <div class="view-switch" role="group" aria-label="Map view">
+                <button id="orbit" aria-pressed="true" disabled>3D</button
+                ><button id="overhead" aria-pressed="false" disabled>Overhead</button>
+              </div>
+            </div>
+            <div class="profile-wrap">
+              <canvas id="profile" aria-hidden="true"></canvas
+              ><label class="sr" for="scrub">Scrub the elevation profile</label
+              ><input
+                id="scrub"
+                type="range"
+                min="0"
+                max="1000"
+                step="1"
+                value="0"
+                aria-valuetext="Start of lap"
+              />
+            </div>
+            <div class="profile-caption">
+              <span id="profile-caption">Slide to explore the lap</span><span id="view-hint"></span>
+            </div>
+          </div>
+          <p id="course-status" class="sr" role="status"></p>
+        </figure>
+      </header>
+      <section class="chapter about" id="about" aria-labelledby="what-title">
+        <h2 id="what-title">What is Loafathon???</h2>
+        <p>
+          Loafathon is a community running / hiking / walking event that takes place at Sugarloaf
+          Park in Granville, Ohio. It is a six hour celebration of vert on the finest 92' hill that
+          Ohio has to offer. Come for one loaf, come for ten, or stay the full six hours — Loafathon
+          is for everyone.
+        </p>
+      </section>
+      <section class="chapter faq" id="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">FAQ</h2>
+        <div class="questions">
+          <details open>
+            <summary>But seriously, you guys just run up and down a hill for six hours?</summary>
+            <p>Correct. It’s an extremely simple event with an embarrassingly strong following.</p>
+          </details>
+          <details>
+            <summary>Why would anyone do that?</summary>
+            <p>
+              For fitness, for fun, for the view, for the group energy, or for a decent snack. It’s
+              BYOS.
+            </p>
+          </details>
+          <details>
+            <summary>Do I have to stay all six hours?</summary>
+            <p>Stay for one loaf or many. Nobody is taking attendance.</p>
+          </details>
+          <details>
+            <summary>Do I have to run?</summary>
+            <p>Walk it, hike it, shuffle it. Sugarloaf does not care.</p>
+          </details>
+          <details>
+            <summary>Is it competitive?</summary>
+            <p>Only if you make it competitive.</p>
+          </details>
+          <details>
+            <summary>What if I’ve never done anything like this before?</summary>
+            <p>
+              Then this is an excellent time to start doing questionable things with a supportive
+              group.
+            </p>
+          </details>
         </div>
-        <div class="countdown-unit">
-          <span class="countdown-num" id="cd-hours">--</span>
-          <span class="countdown-label">Hours</span>
+      </section>
+      <section class="chapter where" id="where" aria-labelledby="where-title">
+        <h2 id="where-title">Where is Loafathon???</h2>
+        <div class="location-details">
+          <a
+            class="locator"
+            href="https://www.google.com/maps/dir/?api=1&amp;destination=Sugar+Loaf+Park%2C+411+W+Broadway%2C+Granville%2C+OH"
+            aria-label="Get directions to Sugarloaf Park"
+          >
+            <img
+              src="./assets/locator.webp"
+              loading="lazy"
+              width="1000"
+              height="420"
+              alt="Sugarloaf Park is on West Broadway, just west of South Plum Street."
+            />
+          </a>
+          <address><strong>Sugarloaf Park</strong><br />411 W Broadway · Granville, Ohio</address>
+          <a
+            class="directions"
+            href="https://www.google.com/maps/dir/?api=1&amp;destination=Sugar+Loaf+Park%2C+411+W+Broadway%2C+Granville%2C+OH"
+            >Get directions</a
+          >
         </div>
-        <div class="countdown-unit">
-          <span class="countdown-num" id="cd-minutes">--</span>
-          <span class="countdown-label">Minutes</span>
+      </section>
+    </main>
+    <footer>
+      <details class="credits" id="credits">
+        <summary>Map credits</summary>
+        <div class="credit-copy">
+          <p>
+            Terrain from
+            <a href="https://www.usgs.gov/the-national-map-data-delivery/gis-data-download"
+              >USGS lidar</a
+            >. The 3D view uses 1.3× vertical scale. Buildings and streets from
+            <a href="https://docs.overturemaps.org/attribution/">Overture Maps</a>,
+            <a href="https://github.com/microsoft/USBuildingFootprints">Microsoft</a> and
+            <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>,
+            checked against
+            <a href="https://gis1.oit.ohio.gov/geodatadownload/">Ohio aerial imagery</a>.
+          </p>
+          <p>
+            The lap follows 61 passes from the 2026 Loafathon. The start and summit turn are
+            approximate. <a href="./assets/geo.json" download>Neighborhood geometry</a> ·
+            <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>.
+          </p>
         </div>
-        <div class="countdown-unit">
-          <span class="countdown-num" id="cd-seconds">--</span>
-          <span class="countdown-label">Seconds</span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <div class="section-inner">
-      <h2>What is Loafathon???</h2>
-      <p>Loafathon is a community running / hiking / walking event that takes place at Sugarloaf Park in Granville, Ohio. It is a six hour celebration of vert on the finest 92' hill that Ohio has to offer. Come for one loaf, come for ten, or stay the full six hours — Loafathon is for everyone.</p>
-    </div>
-  </section>
-
-  <section class="faq-section">
-    <div class="section-inner">
-      <h2>FAQ</h2>
-      <div class="faq-list">
-        <div class="faq-item">
-          <p class="faq-q">Q: But seriously, you guys just run up and down a hill for six hours?</p>
-          <p class="faq-a">A: Correct. It's an extremely simple event with an embarrassingly strong following.</p>
-        </div>
-        <div class="faq-item">
-          <p class="faq-q">Q: Why would anyone do that?</p>
-          <p class="faq-a">A: For fitness, for fun, for the view, for the group energy, or for a decent snack. Note: It's BYOS.</p>
-        </div>
-        <div class="faq-item">
-          <p class="faq-q">Q: Do I have to stay all six hours?</p>
-          <p class="faq-a">A: No. Stay for one loaf or many. Nobody is taking attendance.</p>
-        </div>
-        <div class="faq-item">
-          <p class="faq-q">Q: Do I have to run?</p>
-          <p class="faq-a">A: No. Walk it, hike it, shuffle it. Sugarloaf does not care.</p>
-        </div>
-        <div class="faq-item">
-          <p class="faq-q">Q: Is it competitive?</p>
-          <p class="faq-a">A: Only if you make it competitive.</p>
-        </div>
-        <div class="faq-item">
-          <p class="faq-q">Q: What if I've never done anything like this before?</p>
-          <p class="faq-a">A: Then this is an excellent time to start doing questionable things with a supportive group.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <div class="section-inner">
-      <h2>Where is Loafathon???</h2>
-      <div class="map-wrap">
-        <iframe
-          src="https://maps.google.com/maps?ll=40.068221507660944,-82.52557102217042&z=15&t=m&output=embed"
-          allowfullscreen
-          loading="lazy"
-          referrerpolicy="no-referrer-when-downgrade">
-        </iframe>
-        <div class="map-pin"></div>
-      </div>
-      <p class="address">Sugarloaf Park</p>
-      <p class="address">411 W Broadway &mdash; Granville, OH 43023</p>
-    </div>
-  </section>
-  </div>
-
-  <script>
-    (function () {
-      // April 25, 2026 8:00am Eastern Daylight Time (UTC-4)
-      var target = new Date('2026-04-25T08:00:00-04:00').getTime();
-
-      function pad(n) { return String(n).padStart(2, '0'); }
-
-      function tick() {
-        var now = Date.now();
-        var diff = target - now;
-
-        if (diff <= 0) {
-          var el = document.getElementById('countdown');
-          el.className = 'countdown-done';
-          el.innerHTML = "IT'S LOAFATHON DAY";
-          return;
-        }
-
-        var days    = Math.floor(diff / 86400000);
-        var hours   = Math.floor((diff % 86400000) / 3600000);
-        var minutes = Math.floor((diff % 3600000) / 60000);
-        var seconds = Math.floor((diff % 60000) / 1000);
-
-        document.getElementById('cd-days').textContent    = pad(days);
-        document.getElementById('cd-hours').textContent   = pad(hours);
-        document.getElementById('cd-minutes').textContent = pad(minutes);
-        document.getElementById('cd-seconds').textContent = pad(seconds);
-      }
-
-      tick();
-      setInterval(tick, 1000);
-    })();
-  </script>
-</body>
+      </details>
+    </footer>
+    <script type="module" src="./app.js"></script>
+  </body>
 </html>
